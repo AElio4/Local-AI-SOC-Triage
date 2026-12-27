@@ -6,7 +6,9 @@ A local large language model that reads my home lab's Wazuh alerts every hour an
 
 ## The Result
 
-Qwen4-35B-A3B triaged 24 hours of Wazuh alerts (20 alerts at level 3+) in **46 seconds**. It grouped them into one incident, reconstructed the timeline, judged it benign, and suggested how to verify that call.
+In its first run, Qwen4-35B-A3B triaged 20 Wazuh alerts at level 3+ in **46 seconds**. It grouped them into one incident, reconstructed the timeline, judged it benign, and suggested how to verify that call.
+
+That first run saw less than it claimed. The script fetched only the newest 20 alerts, about six minutes of the 24-hour window, and nothing said so. The script now counts every alert in the window, sends the 40 most severe to the model in detail, and states its coverage at the top of each report. The latest 24-hour run covered **219 alerts** in under a minute.
 
 <img src="screenshots/01-triage-summary.png" width="800">
 
