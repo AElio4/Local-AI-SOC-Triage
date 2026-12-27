@@ -13,7 +13,7 @@ now=$(date +%s)
 last=$(cat "$D/triage.last" 2>/dev/null || echo $((now - 3600)))
 mins=$(( (now - last) / 60 + 2 )); [ "$mins" -gt 1440 ] && mins=1440
 out=$(/usr/bin/python3 "$S" --minutes "$mins" 2>&1); rc=$?
-log "rc=$rc minutes=$mins $(echo "$out" | grep -E '^(Sending|No alerts|Saved:)|rror|failed|said' | tr '\n' ' ')"
+log "rc=$rc minutes=$mins $(echo "$out" | grep -E '^(Note|Sending|No alerts|Saved:)|rror|failed|said' | tr '\n' ' ')"
 if [ "$rc" -eq 0 ]; then
   echo "$now" > "$D/triage.last"
   f=$(echo "$out" | sed -n 's/^Saved: //p')
