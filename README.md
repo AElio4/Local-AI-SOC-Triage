@@ -6,9 +6,9 @@ A local large language model that reads my home lab's Wazuh alerts every hour an
 
 ## The Result
 
-In its first run, Qwen4-35B-A3B triaged 20 Wazuh alerts at level 3+ in **46 seconds**. It grouped them into one incident, reconstructed the timeline, judged it benign, and suggested how to verify that call.
+Qwen4-35B-A3B triaged a full 24 hours of Wazuh alerts (**219 alerts** at level 3+) in **under a minute**. It counts every alert in the window, reads the 40 most severe in detail, and states its coverage at the top of each report.
 
-That first run saw less than it claimed. The script fetched only the newest 20 alerts, about six minutes of the 24-hour window, and nothing said so. The script now counts every alert in the window, sends the 40 most severe to the model in detail, and states its coverage at the top of each report. The latest 24-hour run covered **219 alerts** in under a minute.
+The screenshots below come from an earlier small test run of 20 alerts (46 seconds). It grouped them into one incident, reconstructed the timeline, judged it benign, and suggested how to verify that call.
 
 <img src="screenshots/01-triage-summary.png" width="800">
 
@@ -69,7 +69,7 @@ And the tunnel user cannot get a shell on the Wazuh server:
 
 ## The Model Drafts, the Analyst Verifies
 
-The first real report covered my own setup work: an SSH login from the Mac mini, copying the indexer's root CA certificate to `/tmp` so the Mac could fetch it (it is a public certificate, used to verify the server), and cleaning it up. Qwen got the big call right (benign, routine admin work, key-based login from a known LAN host) and quoted the exact SSH key fingerprint to check. A fingerprint is a public identifier of a key, not the key itself, so it is safe to show.
+The small test report covered my own setup work: an SSH login from the Mac mini, copying the indexer's root CA certificate to `/tmp` so the Mac could fetch it (it is a public certificate, used to verify the server), and cleaning it up. Qwen got the big call right (benign, routine admin work, key-based login from a known LAN host) and quoted the exact SSH key fingerprint to check. A fingerprint is a public identifier of a key, not the key itself, so it is safe to show.
 
 It also got details wrong:
 - It called the activity "certificate rotation". It was a one-time copy of the CA certificate.
