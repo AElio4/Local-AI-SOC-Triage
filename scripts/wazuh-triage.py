@@ -177,7 +177,9 @@ def fetch_alerts(minutes, min_level, max_alerts):
         "_source": ["timestamp", "rule.id", "rule.level", "rule.description",
                     "rule.groups", "rule.mitre", "agent.name", "agent.ip",
                     "data.win.system.eventID", "data.win.system.systemTime",
-                    "data.win.eventdata.targetUserName",
+                    "data.win.eventdata.targetUserName", "data.win.eventdata.targetFilename",
+                    "data.win.eventdata.image", "data.win.eventdata.parentImage",
+                    "data.win.eventdata.user", "data.win.eventdata.commandLine",
                     "data.win.eventdata.subjectUserName", "data.srcip", "full_log"],
     }, ctx, auth)
     alerts = []
@@ -185,6 +187,9 @@ def fetch_alerts(minutes, min_level, max_alerts):
         d = h["_source"]
         if "full_log" in d:
             d["full_log"] = d["full_log"][:600]      # keep the prompt small
+        ev = d.get("data", {}).get("win", {}).get("eventdata", {})
+        if "commandLine" in ev:
+            ev["commandLine"] = ev["commandLine"][:300]
         late = arrived_late_minutes(d)
         if late is not None:
             d["arrived_late_minutes"] = late
