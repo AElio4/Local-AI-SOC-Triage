@@ -16,6 +16,7 @@ Usage:
   python3 wazuh-triage.py --minutes 240 --min-level 5 --max 30
 """
 import argparse
+import re
 import base64
 import datetime
 import json
@@ -54,6 +55,11 @@ Rules:
 - You get an OVERVIEW with counts of every alert, and DETAIL for only the most severe ones.
   Base any "clean" or "nothing to act on" verdict on the overview counts, and say plainly
   if a rule or host in the overview has no detailed alert you could check.
+- "timestamp" is when Wazuh RECEIVED an alert. "data.win.system.systemTime" is when the event
+  happened on the Windows host. "arrived_late_minutes" is the gap between them. Order events by
+  when they happened. Do not link events into one incident just because they arrived together:
+  a host that was off or disconnected sends a backlog of old events when it reconnects.
+  Say so when you see a backlog.
 
 Write a short Markdown report:
 1. Summary (2-3 sentences: is anything worth acting on? State how many alerts you saw in detail out of the total.)
@@ -103,6 +109,26 @@ def search(body, ctx, auth):
         sys.exit("Indexer said %s: %s" % (e.code, e.read()[:300]))
 
 
+def parse_time(t):
+    t = t.replace("Z", "+00:00")
+    m = re.match(r"(.*T\d\d:\d\d:\d\d)(\.\d+)?([+-]\d\d:?\d\d)$", t)
+    if not m:
+        return None
+    zone = m.group(3) if ":" in m.group(3) else m.group(3)[:3] + ":" + m.group(3)[3:]
+    return datetime.datetime.fromisoformat(m.group(1) + zone)
+
+
+def arrived_late_minutes(d):
+    try:
+        got = parse_time(d["timestamp"])
+        happened = parse_time(d["data"]["win"]["system"]["systemTime"])
+    except (KeyError, TypeError):
+        return None
+    if not got or not happened:
+        return None
+    return round((got - happened).total_seconds() / 60)
+
+
 def fetch_alerts(minutes, min_level, max_alerts):
     """Returns (overview of ALL matching alerts, the most severe ones in detail)."""
     ctx = ssl.create_default_context(cafile=CA_FILE)   # pinned Wazuh root CA
@@ -150,7 +176,8 @@ def fetch_alerts(minutes, min_level, max_alerts):
         "sort": [{"rule.level": {"order": "desc"}}, {"timestamp": {"order": "desc"}}],
         "_source": ["timestamp", "rule.id", "rule.level", "rule.description",
                     "rule.groups", "rule.mitre", "agent.name", "agent.ip",
-                    "data.win.system.eventID", "data.win.eventdata.targetUserName",
+                    "data.win.system.eventID", "data.win.system.systemTime",
+                    "data.win.eventdata.targetUserName",
                     "data.win.eventdata.subjectUserName", "data.srcip", "full_log"],
     }, ctx, auth)
     alerts = []
@@ -158,6 +185,9 @@ def fetch_alerts(minutes, min_level, max_alerts):
         d = h["_source"]
         if "full_log" in d:
             d["full_log"] = d["full_log"][:600]      # keep the prompt small
+        late = arrived_late_minutes(d)
+        if late is not None:
+            d["arrived_late_minutes"] = late
         alerts.append(d)
     return overview, alerts
 
