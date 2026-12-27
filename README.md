@@ -41,7 +41,7 @@ It now runs every hour on its own and shows a notification on the Mac mini only 
 
 ## Design Decisions: Least Privilege for an AI
 
-Giving an AI access to security data is a risk in itself, so I designed for the worst case: assume the model, the script or a log line is hostile.
+Giving an AI access to security data is a risk in itself, so the design assumes the worst case: the model, the script or a log line is hostile.
 
 | Risk | Control |
 |------|---------|
@@ -86,7 +86,7 @@ My first plan was LM Studio. It refused to load the model, estimating it needed 
 
 The numbers didn't add up. Qwen4's file includes a large n-gram lookup table that is designed to stay on the SSD and be read on demand, not loaded into GPU memory. LM Studio's estimator was counting it anyway (a known bug, LM Studio issue #2703).
 
-**Resolution:** I ran llama.cpp's `llama-server` directly with lazy loading and that table pinned to the CPU/SSD (`--load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU`). The model loaded using about 18 GB, memory pressure stayed green, and it generates at about 39 tokens per second.
+**Resolution:** I switched to running llama.cpp's `llama-server` directly with lazy loading and that table pinned to the CPU/SSD (`--load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU`). The model loaded using about 18 GB, memory pressure stayed green, and it generates at about 39 tokens per second.
 
 <img src="screenshots/08-memory-with-qwen.png" width="800">
 
@@ -124,3 +124,7 @@ A LaunchAgent runs the triage at 7 minutes past every hour through a small ad-ho
 - `scripts/wazuh-triage.py`: fetches recent alerts over the tunnel and asks Qwen for the report
 - `scripts/start-qwen.sh`: starts llama-server with the settings above
 - `scripts/install-hourly-triage.sh`: installs the hourly schedule
+
+---
+
+<sub>AI use: Claude (Anthropic's AI assistant) drafted the scripts, the setup guide and this write-up with me. I chose the least-privilege approach, ran every step on my own lab, tested the controls and checked each result.</sub>
